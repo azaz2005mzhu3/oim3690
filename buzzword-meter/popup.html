@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Buzzword Meter</title>
+<link rel="stylesheet" href="popup.css">
+</head>
+<body>
+<main>
+  <h1>Buzzword Meter</h1>
+
+  <section aria-labelledby="words-heading">
+    <h2 id="words-heading">My Buzzwords</h2>
+    <p class="hint">
+      Add your own words or phrases. They're counted and highlighted too —
+      reload an open posting tab after adding one.
+    </p>
+    <div class="add-row">
+      <label for="wordInput" class="visually-hidden">New buzzword</label>
+      <input id="wordInput" type="text" placeholder="e.g. rockstar coder" maxlength="60" autocomplete="off">
+      <button id="addWordBtn" type="button">Add</button>
+    </div>
+    <ul id="wordList"></ul>
+  </section>
+
+  <section aria-labelledby="companies-heading">
+    <h2 id="companies-heading">Company Rankings</h2>
+    <p class="hint">
+      Every Lever posting you open is scored and saved here, highest buzzword
+      count first.
+    </p>
+    <ol id="companyList"></ol>
+    <button id="clearCompaniesBtn" type="button" class="secondary">Clear rankings</button>
+  </section>
+</main>
+<script src="popup.js"></script>
+</body>
+</html>

@@ -26,10 +26,13 @@
 
 ## Buzzword Meter extension
 
-- [buzzword-meter/](buzzword-meter) is a minimal Manifest V3 Chrome
-  extension: its content script runs only on `https://jobs.lever.co/*`,
-  counts buzzwords in the posting text, and shows the total in a banner at
-  the top of the page.
+- [buzzword-meter/](buzzword-meter) is a Manifest V3 Chrome extension for
+  `https://jobs.lever.co/*` postings: it highlights every buzzword in the
+  page and shows a per-word breakdown in a banner, lets you add your own
+  buzzwords from the popup (`chrome.storage.sync`), ranks every company
+  you've visited by score (`chrome.storage.local`), and can explain a
+  selected sentence in plain English via a right-click menu that calls
+  this repo's `/api/ask` function.
 - Load it unpacked from `chrome://extensions` → Developer mode → Load
   unpacked → select `buzzword-meter`.
 - See [buzzword-meter/README.md](buzzword-meter/README.md) for the file

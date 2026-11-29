@@ -1,8 +1,17 @@
 {
   "manifest_version": 3,
   "name": "Buzzword Meter",
-  "version": "1.0.0",
-  "description": "Counts corporate buzzwords in a Lever job posting and shows the total in a banner.",
+  "version": "2.0.0",
+  "description": "Highlights and counts corporate buzzwords (including your own) in a Lever job posting, ranks companies by score, and can explain selected text in plain English.",
+  "permissions": ["storage", "contextMenus"],
+  "host_permissions": ["https://oim3690-tau.vercel.app/*"],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Buzzword Meter"
+  },
   "content_scripts": [
     {
       "matches": ["https://jobs.lever.co/*"],
