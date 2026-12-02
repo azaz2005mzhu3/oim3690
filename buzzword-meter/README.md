@@ -1,79 +1,115 @@
 # Buzzword Meter
 
-A Chrome extension (Manifest V3, plain JavaScript) for
-[Lever](https://jobs.lever.co) job postings. It implements all four "Pick a
-Direction" ideas from class:
+A Chrome extension (Manifest V3, plain JavaScript, no frameworks/CDN) for
+[Lever](https://jobs.lever.co) job postings. Being built stage by stage
+for a class assignment; see the stage-by-stage log below for what's done
+and what's still pending real Chrome testing.
 
-1. **Highlight them** — every buzzword match is wrapped in a `<mark>` right
-   in the posting text, and the banner's "Show breakdown by word" panel
-   lists how many times each word/phrase appeared.
-2. **Your own words** — the popup has an "Add" box to save your own
-   buzzwords/phrases with `chrome.storage.sync`; they're merged with the
-   built-in list and counted and highlighted the same way.
-3. **Rank the companies** — every posting you open is scored and saved
-   (company, job title, URL, score) with `chrome.storage.local`; the popup
-   lists them highest-score first.
-4. **Plain English** — select any sentence on a posting, right-click, and
-   choose **Explain in Plain English (Buzzword Meter)**. A bubble near the
-   selection shows the model's explanation.
+> **Note on history:** an earlier version of this folder (from a previous
+> assignment) also added a custom-word list, a company-ranking popup, and
+> a right-click "Explain in Plain English" menu. Those features are out of
+> scope for this assignment and were removed to keep the extension focused
+> on exactly what's described below (see Stage 0 cleanup note).
+
+## Current scope (Stage 1 + Stage 2)
+
+1. **Count buzzwords** — `content.js` scans the job posting's body text for
+   a built-in list of buzzwords/phrases and shows the total in a banner at
+   the top of the page.
+2. **Highlight them** *(Pick a Direction choice for this assignment)* —
+   every match is wrapped in `<mark>` in the posting text, and the banner
+   shows a per-word breakdown next to the total.
+
+Stage 3+ (confirming the course's Ask AI backend, adding a popup button
+that explains selected text, the `host_permissions` experiment, and
+personalizing the prompt for job requirements) will be added in later
+stages of this same folder — see the root [README.md](../README.md) and
+this file's "Stage log" section as each stage is completed.
 
 ## Files
 
-- [manifest.json](./manifest.json) — Manifest V3. `content_scripts` still
-  only match `https://jobs.lever.co/*`. Adds `"storage"` and
-  `"contextMenus"` permissions, `host_permissions` for the course's Vercel
-  API (needed for the background service worker's cross-origin `fetch`),
-  a `background.service_worker`, and a popup `action`.
-- [content.js](./content.js) — merges the built-in `DEFAULT_BUZZWORDS`
-  list with the user's custom words from `chrome.storage.sync`, walks the
-  page's text nodes with a `TreeWalker` (skipping `<script>`/`<style>`/etc.),
-  wraps every match in `<mark class="buzzword-hit">`, tallies a per-word
-  count, inserts the banner (summary + breakdown), saves this posting's
-  score to `chrome.storage.local` for the company ranking, and listens for
-  `buzzword-meter:explain-*` messages from `background.js` to show the
-  plain-English explanation bubble near the text you selected.
-- [content.css](./content.css) — styles the banner (unchanged, still
-  `position: static` at the very top of `<body>`), the breakdown list, the
-  `mark.buzzword-hit` highlight, and the floating explanation bubble.
-- [background.js](./background.js) — service worker. Creates the
-  **Explain in Plain English** context menu item (shown only when text is
-  selected on a `jobs.lever.co` page). On click, it sends a "loading"
-  message to the tab, calls the course's existing `/api/ask` endpoint (see
-  [../api/ask.js](../api/ask.js) and [../ai-chat.html](../ai-chat.html))
-  with the selected sentence, then sends the result (or an error) back to
-  `content.js`.
-- [popup.html](./popup.html) / [popup.css](./popup.css) /
-  [popup.js](./popup.js) — the toolbar popup. "My Buzzwords" adds/removes
-  words in `chrome.storage.sync` (`customWords`). "Company Rankings" reads
-  `chrome.storage.local` (`postings`), sorts by score descending, and links
-  back to each posting; "Clear rankings" empties that list.
+- [manifest.json](./manifest.json) — Manifest V3. Only `content_scripts`
+  for now (`matches: ["https://jobs.lever.co/*"]`); no extra permissions,
+  no `host_permissions`, no background script, no popup — because nothing
+  in Stage 1/2 needs them. Stage 4 will add a popup (`action`) and
+  `host_permissions` for the course's Vercel API, explained when that's
+  built.
+- [content.js](./content.js) — defines `DEFAULT_BUZZWORDS`, finds the
+  posting's own body (`.posting-page` on Lever, with a fallback + console
+  warning if that's not found), counts matches, highlights each one with
+  `<mark class="buzzword-hit">`, and inserts the banner (total + per-word
+  breakdown) at the very top of `<body>`.
+- [content.css](./content.css) — styles the banner, breakdown list, and
+  `mark.buzzword-hit` highlight. `position: static` keeps the banner in
+  normal page flow (pushes content down instead of covering it).
+
+## Counting rules
+
+- **Case-insensitive**: "Synergy", "SYNERGY", and "synergy" all count as
+  the same word.
+- **Whole word/phrase only**: the regex uses `\b...\b` (word boundaries),
+  so `"class"` will **not** match inside `"classic"`, and `"ninja"` will
+  **not** match inside `"ninjas"` (unless `"ninjas"` is also in the list).
+- **Phrases**: multi-word entries like `"fast-paced"` or
+  `"think outside the box"` are matched as that exact phrase, not as
+  separate words.
+- **Hyphenated words**: `\b` treats the hyphen as a boundary character, so
+  `"self-starter"` is matched as one phrase token, not two words glued
+  together.
+- **Overlap**: the word list is sorted longest-first before building the
+  regex, so a longer phrase always wins over a shorter word that's part of
+  it (e.g. `"wear many hats"` is tried before a bare `"wear"` would be).
+  Each character of the text is only ever claimed by one match (tracked via
+  `match.index`/`cursor`), so the same text can't be counted twice.
+- **No matches**: if nothing in the list appears on the page, the banner
+  shows `0`.
 
 ## How to load it
 
-1. Open `chrome://extensions`.
-2. Turn on **Developer mode** (top right).
-3. Click **Load unpacked** and select this `buzzword-meter` folder.
+1. Save all files in this folder.
+2. Open `chrome://extensions`.
+3. Turn on **Developer mode** (top right).
+4. Click **Load unpacked** and select this `buzzword-meter` folder.
 
-## How to test it
+## manifest.json walkthrough
 
-1. Open any posting on `https://jobs.lever.co/...` (search
-   "site:jobs.lever.co" for a live listing, since postings change often).
-2. **Highlight them**: confirm a yellow banner at the very top reads
-   `Buzzword Meter: N buzzwords found in this posting`, buzzwords in the
-   posting body are visibly highlighted, and "Show breakdown by word"
-   lists each matched word with its count.
-3. **Your own words**: open the extension popup, add a word that appears
-   in the current posting (e.g. a common phrase from it), reload the
-   posting tab, and confirm the count/highlighting now include it.
-4. **Rank the companies**: open two or three different postings, then open
-   the popup's "Company Rankings" — confirm each shows up with its score,
-   sorted highest first, and that the link opens the right posting.
-   "Clear rankings" should empty the list.
-5. **Plain English**: select a sentence in the posting, right-click, choose
-   **Explain in Plain English (Buzzword Meter)**, confirm a "Thinking…"
-   bubble appears near the selection and is replaced by an explanation (or
-   a readable error if the API call fails). Close it with the `×` button.
-6. Click links, buttons, and try the application form on the page to
-   confirm nothing is broken or covered by the banner/bubble.
-7. Visit a non-Lever site and confirm the content script does not run
-   there (no banner, no console errors).
+- `manifest_version` is on **line 2**, value `3` (Manifest V3, as required).
+- `content_scripts[0].matches` is on **line 7**, value
+  `["https://jobs.lever.co/*"]`.
+- This means `content.js`/`content.css` only run on pages whose URL starts
+  with `https://jobs.lever.co/` — any path after that (e.g.
+  `/spotify/<job-id>`) still matches, because `*` matches anything. Pages
+  on other domains (even ones related to the same company, like
+  `lifeatspotify.com`) do **not** match and never get the content script.
+
+## Predictions vs. actual results
+
+| Test | Prediction (before testing) | Actual result |
+|---|---|---|
+| `https://jobs.lever.co/spotify/...` (a real posting page under this path) | Content script **should run** — banner appears at the top. | Pending — waiting for your Chrome test. |
+| `https://www.lifeatspotify.com/jobs` | Does **not** match `https://jobs.lever.co/*` — content script should **not** run, no banner. | Pending — waiting for your Chrome test. |
+
+## Stage log
+
+- **Stage 0 (cleanup)**: removed `background.js`, `popup.html`,
+  `popup.js`, `popup.css`, and the `storage`/`contextMenus` permissions
+  that belonged to the previous assignment's extra features (custom
+  words, company ranking, right-click AI menu) — not part of this
+  assignment's scope. `buzzword.css` is an unused leftover file from that
+  earlier version (not referenced by `manifest.json`); it will be removed
+  during the Stage 7 final cleanup unless it turns out to be needed.
+- **Stage 1 (basic counter)**: ✅ code written. Banner shows the total
+  only (no highlighting yet — that's Stage 2). **Pending**: real Chrome
+  test, adding one missing buzzword found on a real posting.
+- **Stage 2 (Highlight them)**: not started yet — will add highlighting
+  and the per-word breakdown after Stage 1 is verified.
+- **Stage 3–7**: not started yet.
+
+## Known limitation
+
+If a page matches `https://jobs.lever.co/*` but isn't a single job
+posting (e.g. a company's full job list page), `findPostingBody()` won't
+find a `.posting-page` element and falls back to counting the whole
+`<body>`. In that case the banner text explicitly says
+"(could not find a single posting's body on this page)" instead of
+"in this posting", so the number is never mislabeled as one job's score.
